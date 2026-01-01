@@ -1,8 +1,8 @@
 import { itemCount, subtotal } from './cart.js';
 
-/** Spend £50 or more and 5% comes off. */
+/** Spend £50 or more and 8% comes off. */
 export const SPEND_THRESHOLD_PENCE = 5000;
-export const SPEND_DISCOUNT = 0.05;
+export const SPEND_DISCOUNT = 0.08;
 
 /** The discount on a subtotal, in pence, rounded down. */
 export function discountFor(subtotalPence) {
