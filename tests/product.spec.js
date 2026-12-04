@@ -1,18 +1,15 @@
-import { expect, test } from '@playwright/test';
+// SHOP-40: TC3
+import { expect, test } from './fixtures.js';
 
-async function login(page) {
-  await page.goto('/#/login');
-  await page.fill('#email', 'ada@example.com');
-  await page.fill('#password', 'correct-horse');
-  await page.click('form button');
-  await page.waitForTimeout(500);
-}
+test('adds a product to the cart', async ({ productPage }) => {
+  await productPage.goto('p1');
+  await expect(productPage.heading).toHaveText('Blue Mug');
+  await productPage.addToCart();
+  await expect(productPage.status).toHaveText('Added to cart');
+});
 
-test('adds a product to the cart', async ({ page }) => {
-  await login(page);
-  await page.goto('/#/product/p1');
-  await page.waitForTimeout(300);
-  await expect(page.locator('h1')).toHaveText('Blue Mug');
-  await page.click('#add-to-cart');
-  await expect(page.locator('.status')).toHaveText('Added to cart');
+test('shows Product not found for an unknown product id', async ({ productPage }) => {
+  await productPage.goto('no-such-product');
+  await expect(productPage.heading).toHaveText('Product not found');
+  await expect(productPage.addToCartButton).toHaveCount(0);
 });

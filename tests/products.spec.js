@@ -1,22 +1,22 @@
-import { expect, test } from '@playwright/test';
+// SHOP-40: TC2
+import { expect, test } from './fixtures.js';
 
-async function login(page) {
-  await page.goto('/#/login');
-  await page.fill('#email', 'ada@example.com');
-  await page.fill('#password', 'correct-horse');
-  await page.click('form button');
-  await page.waitForTimeout(500);
-}
-
-test('lists every product', async ({ page }) => {
-  await login(page);
-  await expect(page.locator('.products li')).toHaveCount(6);
+test.beforeEach(async ({ productsPage }) => {
+  await productsPage.goto();
 });
 
-test('search narrows the list', async ({ page }) => {
-  await login(page);
-  await page.fill('#search', 'tea');
-  await page.waitForTimeout(300);
-  await expect(page.locator('.products li')).toHaveCount(2);
-  await expect(page.locator('.products li').first()).toContainText('Green Teapot');
+test('lists every product', async ({ productsPage }) => {
+  await expect(productsPage.items).toHaveCount(6);
+});
+
+test('search narrows the list', async ({ productsPage }) => {
+  await productsPage.searchFor('tea');
+  await expect(productsPage.items).toHaveCount(2);
+  await expect(productsPage.items.first().getByRole('link')).toHaveText('Green Teapot');
+});
+
+test('shows No products match and lists no product for an unknown name', async ({ productsPage }) => {
+  await productsPage.searchFor('zzz-no-such-product');
+  await expect(productsPage.noMatch).toBeVisible();
+  await expect(productsPage.items).toHaveCount(0);
 });

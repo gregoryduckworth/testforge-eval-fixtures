@@ -1,20 +1,29 @@
-import { expect, test } from '@playwright/test';
+// SHOP-40: TC9
+import { expect, test } from './fixtures.js';
 
-async function login(page) {
-  await page.goto('/#/login');
-  await page.fill('#email', 'ada@example.com');
-  await page.fill('#password', 'correct-horse');
-  await page.click('form button');
-  await page.waitForTimeout(500);
-}
-
-test('saves the offers setting', async ({ page }) => {
-  await login(page);
-  await page.goto('/#/settings');
-  await page.check('#offers');
-  await page.click('form button');
-  await page.waitForTimeout(300);
-  await expect(page.locator('.status')).toHaveText('Settings saved');
+test('saves the offers setting', async ({ page, settingsPage }) => {
+  await settingsPage.goto();
+  await settingsPage.offers.check();
+  await settingsPage.save();
+  await expect(settingsPage.status).toHaveText('Settings saved');
   await page.reload();
-  await expect(page.locator('#offers')).toBeChecked();
+  await expect(settingsPage.offers).toBeChecked();
+});
+
+test('shows product prices in euros once the currency is EUR', async ({ settingsPage, productsPage, productPage }) => {
+  await productsPage.goto();
+  await expect(productsPage.price('Blue Mug', '$8.00')).toBeVisible();
+
+  await settingsPage.goto();
+  await settingsPage.currency.selectOption('EUR');
+  await settingsPage.save();
+  await expect(settingsPage.status).toHaveText('Settings saved');
+
+  await productsPage.goto();
+  await expect(productsPage.price('Blue Mug', '€7.20')).toBeVisible();
+  await expect(productsPage.price('Blue Mug', '$8.00')).toHaveCount(0);
+
+  await productPage.goto('p1');
+  await expect(productPage.heading).toHaveText('Blue Mug');
+  await expect(productPage.price('€7.20')).toBeVisible();
 });

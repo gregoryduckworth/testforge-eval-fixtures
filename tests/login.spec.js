@@ -1,22 +1,28 @@
-import { expect, test } from '@playwright/test';
+// SHOP-40: TC1
+import { expect, SIGNED_OUT, test, USER } from './fixtures.js';
 
-async function login(page) {
-  await page.goto('/#/login');
-  await page.fill('#email', 'ada@example.com');
-  await page.fill('#password', 'correct-horse');
-  await page.click('form button');
-  await page.waitForTimeout(500);
-}
+test.describe('signed out', () => {
+  test.use({ storageState: SIGNED_OUT });
 
-test('signs in and shows who is signed in', async ({ page }) => {
-  await login(page);
-  await expect(page.locator('.user')).toContainText('Ada');
-  await expect(page.locator('h1')).toHaveText('Products');
+  test('signs in and shows who is signed in', async ({ loginPage, navBar, productsPage }) => {
+    await loginPage.goto();
+    await loginPage.signIn(USER);
+    await expect(navBar.signedInAs).toHaveText('Signed in as Ada');
+    await expect(productsPage.heading).toHaveText('Products');
+  });
+
+  test('refuses a wrong password and stays on the sign-in page', async ({ page, loginPage, navBar }) => {
+    await loginPage.goto();
+    await loginPage.signIn({ email: USER.email, password: 'wrong-password' });
+    await expect(loginPage.error).toHaveText('Wrong email or password');
+    await expect(loginPage.heading).toHaveText('Sign in');
+    await expect(page).toHaveURL(/#\/login$/);
+    await expect(navBar.root).toBeHidden();
+  });
 });
 
-test('signs out', async ({ page }) => {
-  await login(page);
-  await page.click('#sign-out');
-  await page.waitForTimeout(300);
-  await expect(page.locator('h1')).toHaveText('Sign in');
+test('signs out', async ({ loginPage, navBar, productsPage }) => {
+  await productsPage.goto();
+  await navBar.signOut();
+  await expect(loginPage.heading).toHaveText('Sign in');
 });
