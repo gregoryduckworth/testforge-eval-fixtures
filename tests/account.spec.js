@@ -1,19 +1,23 @@
-import { expect, test } from '@playwright/test';
+// SHOP-40: TC7
+import { expect, test } from './fixtures.js';
 
-async function login(page) {
-  await page.goto('/#/login');
-  await page.fill('#email', 'ada@example.com');
-  await page.fill('#password', 'correct-horse');
-  await page.click('form button');
-  await page.waitForTimeout(500);
-}
+test.beforeEach(async ({ accountPage }) => {
+  await accountPage.goto();
+});
 
-test('changes the display name', async ({ page }) => {
-  await login(page);
-  await page.goto('/#/account');
-  await page.fill('#display-name', 'Grace');
-  await page.click('form button');
-  await page.waitForTimeout(300);
-  await expect(page.locator('.status')).toHaveText('Saved');
-  await expect(page.locator('.user')).toContainText('Grace');
+test('changes the display name', async ({ accountPage, navBar }) => {
+  await accountPage.saveDisplayName('Grace');
+  await expect(accountPage.status).toHaveText('Saved');
+  await expect(navBar.signedInAs).toHaveText('Signed in as Grace');
+});
+
+test('refuses a blank display name and keeps the previous name', async ({ page, accountPage, navBar }) => {
+  await expect(accountPage.displayName).toHaveValue('Ada');
+  await accountPage.saveDisplayName('   ');
+  await expect(accountPage.error).toHaveText('Display name is required');
+  await expect(accountPage.status).toHaveCount(0);
+  await expect(navBar.signedInAs).toHaveText('Signed in as Ada');
+
+  await page.reload();
+  await expect(accountPage.displayName).toHaveValue('Ada');
 });

@@ -1,25 +1,29 @@
-import { expect, test } from '@playwright/test';
+// SHOP-40: TC6
+import { DELIVERY, expect, test } from './fixtures.js';
 
-async function login(page) {
-  await page.goto('/#/login');
-  await page.fill('#email', 'ada@example.com');
-  await page.fill('#password', 'correct-horse');
-  await page.click('form button');
-  await page.waitForTimeout(500);
-}
+test.beforeEach(async ({ productPage, checkoutPage }) => {
+  await productPage.goto('p6');
+  await productPage.addToCart();
+  await expect(productPage.status).toHaveText('Added to cart');
+  await checkoutPage.goto();
+  await checkoutPage.placeOrder(DELIVERY);
+  await expect(checkoutPage.status).toHaveText('Order #1001 placed');
+});
 
-test('lists a placed order', async ({ page }) => {
-  await login(page);
-  await page.goto('/#/product/p6');
-  await page.click('#add-to-cart');
-  await page.goto('/#/checkout');
-  await page.fill('#full-name', 'Ada Lovelace');
-  await page.fill('#address', '12 St James Square');
-  await page.fill('#postcode', '10001');
-  await page.click('form button');
-  await page.waitForTimeout(500);
-  await page.goto('/#/orders');
-  await expect(page.locator('.order')).toHaveCount(1);
-  await expect(page.locator('.order')).toContainText('Order #1001');
-  await expect(page.locator('.order-status')).toHaveText('Placed');
+test('lists a placed order', async ({ ordersPage }) => {
+  await ordersPage.goto();
+  await expect(ordersPage.items).toHaveCount(1);
+  await expect(ordersPage.orderNumber(1001)).toBeVisible();
+  await expect(ordersPage.status(1001, 'Placed')).toBeVisible();
+});
+
+test('cancels a placed order and offers no second cancel', async ({ page, ordersPage }) => {
+  await ordersPage.goto();
+  await ordersPage.cancel(1001);
+  await expect(ordersPage.status(1001, 'Cancelled')).toBeVisible();
+  await expect(ordersPage.cancelButton(1001)).toHaveCount(0);
+
+  await page.reload();
+  await expect(ordersPage.status(1001, 'Cancelled')).toBeVisible();
+  await expect(ordersPage.cancelButton(1001)).toHaveCount(0);
 });

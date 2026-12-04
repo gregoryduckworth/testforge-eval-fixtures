@@ -1,18 +1,22 @@
-import { expect, test } from '@playwright/test';
+// SHOP-40: TC8
+import { expect, test } from './fixtures.js';
 
-async function login(page) {
-  await page.goto('/#/login');
-  await page.fill('#email', 'ada@example.com');
-  await page.fill('#password', 'correct-horse');
-  await page.click('form button');
-  await page.waitForTimeout(500);
-}
+test.beforeEach(async ({ productPage }) => {
+  await productPage.goto('p3');
+  await productPage.addToWishlist();
+  await expect(productPage.status).toHaveText('Added to wishlist');
+});
 
-test('adds a product to the wishlist', async ({ page }) => {
-  await login(page);
-  await page.goto('/#/product/p3');
-  await page.click('#add-to-wishlist');
-  await page.waitForTimeout(300);
-  await page.goto('/#/wishlist');
-  await expect(page.locator('.wish')).toContainText('Oak Coaster Set');
+test('adds a product to the wishlist', async ({ wishlistPage }) => {
+  await wishlistPage.goto();
+  await expect(wishlistPage.items).toHaveCount(1);
+  await expect(wishlistPage.removeButton('Oak Coaster Set')).toBeVisible();
+});
+
+test('removing the only wishlist product shows Your wishlist is empty', async ({ wishlistPage }) => {
+  await wishlistPage.goto();
+  await expect(wishlistPage.items).toHaveCount(1);
+  await wishlistPage.remove('Oak Coaster Set');
+  await expect(wishlistPage.empty).toBeVisible();
+  await expect(wishlistPage.list).toHaveCount(0);
 });
