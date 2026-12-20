@@ -1,11 +1,13 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+// SPEED-20261220-C6A4: TC5
+import { beforeAll, describe, expect, it } from 'vitest';
 import { loadCatalog } from '../src/catalog.js';
 import { createStore } from '../src/store.js';
 
 describe('catalog', () => {
   let catalog;
 
-  beforeEach(async () => {
+  // Loaded once: a loaded catalogue and its products are frozen, so no test can change what the next sees.
+  beforeAll(async () => {
     catalog = await loadCatalog(createStore());
   });
 

@@ -1,9 +1,13 @@
+// SPEED-20261220-C6A4: TC4
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ledger } from '../src/ledger.js';
+import { createLedger } from '../src/ledger.js';
 
 describe('stock ledger', () => {
-  beforeEach(async () => {
-    await ledger.reset();
+  // A ledger of its own for each test, without the simulated database round trip.
+  let ledger;
+
+  beforeEach(() => {
+    ledger = createLedger({ latencyMs: 0 });
   });
 
   it('starts a product at nothing in stock', async () => {
