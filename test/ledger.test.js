@@ -1,9 +1,14 @@
+// SPEED-20261220-211A: TC3
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ledger } from '../src/ledger.js';
+import { createLedger } from '../src/ledger.js';
 
 describe('stock ledger', () => {
-  beforeEach(async () => {
-    await ledger.reset();
+  // The service's `ledger` is createLedger(); each test gets its own, without the simulated
+  // database round trip, so no movement carries over from another test.
+  let ledger;
+
+  beforeEach(() => {
+    ledger = createLedger({ latencyMs: 0 });
   });
 
   it('starts a product at nothing in stock', async () => {

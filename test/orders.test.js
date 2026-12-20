@@ -1,3 +1,4 @@
+// SPEED-20261220-211A: TC2
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createShop } from '../src/server.js';
 
@@ -35,6 +36,21 @@ async function signUpThroughPages() {
   return { name, email, cookie };
 }
 
+/** Signs a new customer up through the API, for tests about what a signed-in customer does. */
+async function signUpThroughApi() {
+  customers += 1;
+  const name = `Customer ${customers}`;
+  const email = `customer${customers}@example.com`;
+  const res = await fetch(`${base}/api/customers`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name, email }),
+  });
+  if (res.status !== 201) throw new Error(`sign-up failed: ${res.status} ${await res.text()}`);
+  const { token } = await res.json();
+  return { name, email, cookie: `session=${token}` };
+}
+
 const order = (cookie, lines) =>
   fetch(`${base}/api/orders`, {
     method: 'POST',
@@ -64,7 +80,7 @@ describe('orders', () => {
   let customer;
 
   beforeEach(async () => {
-    customer = await signUpThroughPages();
+    customer = await signUpThroughApi();
   });
 
   it('places an order for a signed-in customer', async () => {
@@ -75,7 +91,7 @@ describe('orders', () => {
 
   it('lists only the customer’s own orders', async () => {
     await order(customer.cookie, [{ sku: 'p2', quantity: 1 }]);
-    const other = await signUpThroughPages();
+    const other = await signUpThroughApi();
     await order(other.cookie, [{ sku: 'p7', quantity: 3 }]);
     const mine = await (await fetch(`${base}/api/orders`, { headers: { cookie: customer.cookie } })).json();
     expect(mine.map((o) => o.lines[0].sku)).toEqual(['p2']);

@@ -1,14 +1,13 @@
+// SPEED-20261220-211A: TC1
 import { describe, expect, it } from 'vitest';
 import { createQueue, label, restock } from '../src/jobs.js';
-
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('job queue', () => {
   it('runs a queued job in the background', async () => {
     const queue = createQueue();
     const job = queue.add('restock p4', () => restock({ stock: 10 }, 5));
     expect(job.status).toBe('queued');
-    await sleep(400);
+    await queue.drained();
     expect(job.status).toBe('done');
     expect(job.result).toBe(15);
   });
@@ -19,14 +18,14 @@ describe('job queue', () => {
     queue.add('first', async () => order.push('first'));
     queue.add('second', async () => order.push('second'));
     queue.add('third', async () => order.push('third'));
-    await sleep(400);
+    await queue.drained();
     expect(order).toEqual(['first', 'second', 'third']);
   });
 
   it('marks a job that throws as failed, with its error', async () => {
     const queue = createQueue();
     const job = queue.add('restock nothing', () => restock({ stock: 1 }, 0));
-    await sleep(400);
+    await queue.drained();
     expect(job.status).toBe('failed');
     expect(job.error).toBe('quantity must be a positive whole number');
   });
@@ -35,7 +34,7 @@ describe('job queue', () => {
     const queue = createQueue();
     queue.add('bad label', () => label({ id: 'o1' }));
     const good = queue.add('good label', () => label({ id: 'o2', address: { name: 'Ada', lines: ['1 Dock Rd'] } }));
-    await sleep(400);
+    await queue.drained();
     expect(queue.get(1).status).toBe('failed');
     expect(good.status).toBe('done');
     expect(good.result).toBe('o2\nAda\n1 Dock Rd');
@@ -45,7 +44,7 @@ describe('job queue', () => {
     const queue = createQueue();
     queue.add('a', () => 1);
     queue.add('b', () => 2);
-    await sleep(400);
+    await queue.drained();
     expect(queue.list().map((j) => [j.name, j.status])).toEqual([
       ['a', 'done'],
       ['b', 'done'],
